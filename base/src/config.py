@@ -13,6 +13,7 @@ LORA_CS = board.GP17
 LORA_RESET = board.GP20
 LORA_FREQ = 869.525
 LORA_TIMEOUT = 1.0
+LORA_SECRET = "secret_lora"
 
 # Wi-Fi Configuration
 WIFI_SSID = "Your_WiFi_SSID"

@@ -1,6 +1,7 @@
 import struct
 
 import config
+import ubinascii
 from adafruit_mcp2515.canio import Message
 
 
@@ -22,11 +23,20 @@ def send_to_can(mcp, ident, value):
         payload = struct.pack("<Bf", ord(ident), float(value))
         mcp.send(Message(id=0x100, data=payload))
     except Exception as e:
-        print(f"can error: {e}")
+        pass
 
 
-def send_lora(rfm, echook_data, gps=None):
-    parts = [f"{k}:{v:.2f}" for k, v in echook_data.items()]
+def compute_mac(payload_str, secret):
+    data = (secret + payload_str + secret).encode("utf-8")
+    crc = ubinascii.crc32(data) & 0xFFFFFFFF
+    return f"{crc:08x}"
+
+
+def send_lora(rfm, echook_data, gps=None, boot_id=0, seq=0):
+    parts = [f"bid:{boot_id}", f"seq:{seq}"]
+
+    for k, v in echook_data.items():
+        parts.append(f"{k}:{v:.2f}")
 
     if gps is not None and gps.has_fix:
         if gps.latitude is not None:
@@ -38,12 +48,16 @@ def send_lora(rfm, echook_data, gps=None):
         if gps.satellites is not None:
             parts.append(f"sat:{gps.satellites}")
 
-    if not parts:
+    if len(parts) <= 2:
         return
 
     payload_str = ",".join(parts)
-    payload_bytes = payload_str.encode("utf-8")
-    rfm.send(payload_bytes)
 
-    if config.DEBUG:
-        print(f"(( LoRa TX )) -> {payload_str}")
+    mac_hex = compute_mac(payload_str, config.LORA_SECRET)
+    final_payload = f"{payload_str},m:{mac_hex}".encode("utf-8")
+
+    try:
+        rfm.send(final_payload)
+    except Exception as e:
+        if config.DEBUG:
+            print(f"lora tx error: {e}")
