@@ -106,6 +106,10 @@ def init_lora():
     try:
         rfm = adafruit_rfm9x.RFM9x(spi, cs, rst, config.LORA_FREQ)
         rfm.tx_power = config.LORA_POWER
+        rfm.spreading_factor = config.LORA_SF
+        rfm.signal_bandwidth = config.LORA_BW
+        rfm.coding_rate = config.LORA_CR
+        rfm.enable_crc = True
         print("lora success!")
         return rfm
     except Exception as e:

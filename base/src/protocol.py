@@ -50,12 +50,12 @@ def process_and_send(requests_session, data_str, rssi):
                     seq = int(v)
                 except ValueError:
                     pass
-
-            fields_line_protocol.append(f"{k}={v}")
-            try:
-                payload_json[k] = float(v)
-            except ValueError:
-                payload_json[k] = v
+            else:
+                fields_line_protocol.append(f"{k}={v}")
+                try:
+                    payload_json[k] = float(v)
+                except ValueError:
+                    payload_json[k] = v
 
     if boot_id is None or seq is None:
         if config.DEBUG:
